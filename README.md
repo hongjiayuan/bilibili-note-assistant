@@ -5,6 +5,14 @@
 
 ![license](https://img.shields.io/badge/license-MIT-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey)
 
+## 懒人安装：把这句话丢给你的 AI 编程助手
+
+> 帮我安装这个软件：https://github.com/hongjiayuan/bilibili-note-assistant
+> 克隆仓库，按 README 装依赖、下载模型，打包并安装到桌面（`npm run build -- --install`）；缺 Node / npm / ffmpeg 你帮我装，优先用国内镜像；模型 key 从 `~/.dsh/.credentials.yaml` 读（识图用 `DEEPSEEK_API_KEY`，没有就告诉我怎么配）；装好后用一条 30 分钟左右的 B 站课程实测，把每步耗时和一次生成的大约费用（不缓存）告诉我。
+
+前提：AI 助手能执行命令（如 **DeepSeek Harness**、Claude Code、Codex 等），并给它**完全文件/命令权限**。
+AI 会自己读这份 README，下面的步骤和避坑点它都能照着做。
+
 ## 功能
 
 - 极简界面：粘贴标题 → 点「生成笔记」→ 五步进度 → 出 Word；
