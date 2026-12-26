@@ -1,0 +1,31 @@
+{
+  "name": "bilibili-note-assistant",
+  "productName": "课程助手",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "输入 B 站视频标题，自动生成图文并茂的 Word 学习笔记（Electron 桌面版）",
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "app": "electron .",
+    "fetch-models": "node scripts/fetch-models.mjs",
+    "build": "node scripts/build.mjs",
+    "icon": "node scripts/make-icon.mjs"
+  },
+  "dependencies": {
+    "sherpa-onnx-node": "2.0.4",
+    "sherpa-onnx-win-x64": "2.0.4"
+  },
+  "optionalDependencies": {
+    "@fugood/node-whisper-win32-x64": "1.2.0-rc.3",
+    "@fugood/whisper.node": "1.2.0-rc.3"
+  },
+  "devDependencies": {
+    "electron": "31.7.7"
+  }
+}
