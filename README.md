@@ -1,6 +1,6 @@
 # 课程助手 · bilibili-note-assistant
 
-> 输入一个 B 站视频标题，自动生成**图文并茂的 Word 学习笔记**（.docx，WPS 可直接打开）。
+> 粘贴一个 B 站视频链接（或 BV 号），自动生成**图文并茂的 Word 学习笔记**（.docx，WPS 可直接打开）。
 > 面向课程/讲座类视频：完整逐字稿 + 关键画面截图 + 彩色标记 + 分节时间轴。
 
 ![license](https://img.shields.io/badge/license-MIT-blue) ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey)
@@ -15,15 +15,18 @@ AI 会自己读这份 README，下面的步骤和避坑点它都能照着做。
 
 ## 功能
 
-- 极简界面：粘贴标题 → 点「生成笔记」→ 五步进度 → 出 Word；
-- 5 步流程：**分类 → 查找+转写 → 抽帧识图 → 写笔记 → 生成 Word**；
+- 极简界面：粘贴链接 → 点「加入队列」→ 六步进度 → 出 Word；
+- **按链接解析**（支持完整链接 / b23.tv 短链 / BV 号 / av 号），不会像按标题搜索那样搜错；
+- **合集 / 多P 视频**：勾选「这是合集」再填要生成的分P标题（或直接填「第3P」），程序在分P / 合集里按标题匹配；匹配不到会列出合集里所有标题；
+- **任务队列**：可以连续加入多个任务，后台**并行**生成（默认 2 个同时跑，`concurrency` 可调 1~4）；正在跑的可以**取消**，排队/已结束的可以**删除**；每个任务都有六步进度；
+- 6 步流程：**解析 → 分类 → 抓取+转写 → 抽帧识图 → 写笔记 → 生成 Word**；
 - 语音转写：**本地 SenseVoice（sherpa-onnx int8）**，30 分钟视频约 45 秒，免费，不走云端；
 - 画面理解：ffmpeg 抽帧（场景切换 + 每 20 秒兜底）+ 视觉模型逐帧筛选，只留 PPT/课件/板书/图表/示意图/代码/演示；
 - 详细笔记：按约 5000 字分批写，每句有信息的话都记下来，`#### [mm:ss] 小标题` 分节；
 - 图片**真正嵌入** Word（带「画面：…」图注），`【术语】【例子】【数据】【注意】【金句】` 等标记彩色加粗；
 - 按学科整理：`课程知识地图\<学科>\笔记\<视频标题>.docx`，同时更新 `学习手册.docx` 与 `课程总览.docx`；
 - 生成成功后自动清理该视频的中间缓存（音频 / 视频 / 抽帧 / 逐字稿），只清自己的；
-- 同一个 BVID 换标题再生成会**自动替换**旧笔记，不会重复；
+- 同一个 BVID + 同一分P 再生成会**自动替换**旧笔记，不会重复；同一合集的不同分P 各自保留；缓存按 BVID+CID 隔离，多P 并行互不干扰；
 - Electron 桌面版：独立窗口、系统托盘（打开 / 开机自启 / 退出）、关窗缩托盘、单实例、完成通知。
 
 ## 环境要求
@@ -63,6 +66,7 @@ npm run build -- --install # 自动复制到 %LOCALAPPDATA%\Programs\CourseAssis
 ```json
 {
   "port": 3099,
+  "concurrency": 2,
   "workspaceDir": "C:\\Users\\你\\Documents",
   "outputDir": "C:\\Users\\你\\Documents\\课程知识地图",
   "maxTokens": 8192,
@@ -84,6 +88,13 @@ npm run build -- --install # 自动复制到 %LOCALAPPDATA%\Programs\CourseAssis
 
 没有视觉模型的 key 也能用：识图那一步会跳过，生成纯文字笔记（不嵌图）。
 
+### 输入方式
+
+- **不是合集**：粘贴单个视频链接（带 `?p=3` 就取第 3P，不带取第 1P）→ 加入队列；
+- **是合集 / 多P**：粘贴合集里任意一集的链接（或合集专属链接），勾选「这是合集」，填分P/这一集的标题（也可以只填「第3P」）→ 加入队列；
+  - 程序按「完全一致 → 包含 → 相似度」匹配；找不到时会在错误里列出合集里所有标题，改个更准的标题再试；
+- 支持：`bilibili.com/video/BV...`、`m.bilibili.com/...`、`b23.tv/...` 短链、直接贴 `BV号` / `av号`、`space.bilibili.com/<mid>/lists/<id>` 合集链接。
+
 ### 可选：本地模型文件
 
 `npm run fetch-models` 会下载到 `bin/models/`：
@@ -97,7 +108,7 @@ npm run build -- --install # 自动复制到 %LOCALAPPDATA%\Programs\CourseAssis
 ## 目录结构
 
 ```
-server.mjs               HTTP + SSE 本地服务
+server.mjs               HTTP + SSE 本地服务（任务队列 API）
 lib/
   engine.mjs             扫描任务引擎（状态、进度、去重、删除）
   pipeline.mjs           核心流水线：分类→抓取→转写→抽帧→写笔记→Word

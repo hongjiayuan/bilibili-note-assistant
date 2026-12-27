@@ -112,11 +112,31 @@ const server = createServer(async (req, res) => {
       return
     }
 
-    if (path === '/api/scan' && req.method === 'POST') {
+    if ((path === '/api/scan' || path === '/api/enqueue') && req.method === 'POST') {
       const body = await readBody(req)
       try {
-        engine.startScan(body.title)
-        return json(res, 200, { ok: true, started: true })
+        const job = engine.enqueue({ link: body.link, isCollection: body.isCollection === true, partTitle: body.partTitle })
+        return json(res, 200, { ok: true, started: true, id: job.id })
+      } catch (error) {
+        return json(res, 400, { ok: false, error: String((error && error.message) || error), candidates: error && error.candidates })
+      }
+    }
+
+    if (path === '/api/cancel' && req.method === 'POST') {
+      const body = await readBody(req)
+      try {
+        const result = engine.cancelJob(String(body.id || ''))
+        return json(res, 200, { ok: true, ...result })
+      } catch (error) {
+        return json(res, 400, { ok: false, error: String((error && error.message) || error) })
+      }
+    }
+
+    if ((path === '/api/queue/delete' || path === '/api/queue-delete') && req.method === 'POST') {
+      const body = await readBody(req)
+      try {
+        const result = engine.removeJob(String(body.id || ''))
+        return json(res, 200, { ok: true, ...result })
       } catch (error) {
         return json(res, 400, { ok: false, error: String((error && error.message) || error) })
       }
