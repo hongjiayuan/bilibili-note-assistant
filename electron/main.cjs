@@ -84,6 +84,13 @@ function createWindow() {
     if (/^https?:/i.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
+  // 允许 F5 / Ctrl+R 刷新界面
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && (input.key === 'F5' || (input.control && String(input.key).toLowerCase() === 'r'))) {
+      win.webContents.reload()
+      event.preventDefault()
+    }
+  })
 }
 
 function buildTrayMenu() {
