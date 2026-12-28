@@ -2,7 +2,7 @@
  * 把 coursemap 的章节内容组装成三份文档：单视频笔记、学科学习手册、课程总览。
  * 每个文档都同时产出 .md 与 .docx，内容来自同一份块模型，避免两套渲染逻辑漂移。
  */
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildDocx } from './docx.js'
 import { mdToBlocks } from './markdown.js'
@@ -236,7 +236,15 @@ function atomicWrite(file, data) {
   mkdirSync(join(file, '..'), { recursive: true })
   const tmp = file + '.tmp.' + process.pid
   writeFileSync(tmp, data)
-  renameSync(tmp, file)
+  try {
+    renameSync(tmp, file)
+  } catch (error) {
+    try { unlinkSync(tmp) } catch { /* 忽略 */ }
+    if (error && (error.code === 'EPERM' || error.code === 'EBUSY' || error.code === 'EACCES')) {
+      throw new Error('文件被占用写不进去：' + file + '（这个文档正在 WPS / Word 里打开，关掉后再试一次）')
+    }
+    throw error
+  }
 }
 
 /** 同时写出 md 与 docx；返回两个绝对路径。 */
