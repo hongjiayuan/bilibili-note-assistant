@@ -7,6 +7,7 @@
 import { Buffer } from 'node:buffer'
 import { readFileSync } from 'node:fs'
 import { inlineRuns } from './markdown.js'
+import { latexToOmml } from './omml.js'
 
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -118,13 +119,54 @@ const MARKER_COLORS = {
   '注意': 'B00020', '要点': '1F4E79', '总结': '1F4E79', '考点': 'B00020', '定义': '5B2C6F',
 }
 
-/** 把开头的【标记】染成对应颜色，其余按 **粗体** 拆 run。 */
+/** 把一段文字按 $…$ / $$…$$ 拆成普通文字与公式，普通文字交给 makeRuns 生成 run。 */
+function splitMath(text) {
+  const s = String(text == null ? '' : text)
+  const parts = []
+  let i = 0
+  while (i < s.length) {
+    const dollar = s.indexOf('$', i)
+    if (dollar < 0) { parts.push({ text: s.slice(i) }); break }
+    if (s[dollar + 1] === '$') {
+      const end = s.indexOf('$$', dollar + 2)
+      if (end < 0) { parts.push({ text: s.slice(i) }); break }
+      if (dollar > i) parts.push({ text: s.slice(i, dollar) })
+      const latex = s.slice(dollar + 2, end)
+      if (latex.trim()) parts.push({ math: latex, display: true })
+      i = end + 2
+      continue
+    }
+    const end = s.indexOf('$', dollar + 1)
+    if (end < 0 || end === dollar + 1) { parts.push({ text: s.slice(i, dollar + 1) }); i = dollar + 1; continue }
+    const latex = s.slice(dollar + 1, end)
+    if (dollar > i) parts.push({ text: s.slice(i, dollar) })
+    if (latex.trim()) parts.push({ math: latex, display: false })
+    i = end + 1
+  }
+  return parts
+}
+
+function mathRuns(text, makeRuns) {
+  const out = []
+  for (const part of splitMath(text)) {
+    if (part.text !== undefined) {
+      if (part.text === '') continue
+      for (const r of makeRuns(part.text)) out.push(r)
+    } else {
+      const xml = latexToOmml(part.math, part.display)
+      if (xml) out.push({ mathXml: xml })
+    }
+  }
+  return out.length ? out : [{ text: '' }]
+}
+
+/** 把开头的【标记】染成对应颜色，其余按 **粗体** 拆 run；$…$ 公式转成 Word 原生公式（OMML）。 */
 function coloredRuns(text) {
   const source = String(text == null ? '' : text)
   const match = source.match(/^【([^】]{1,8})】(.*)$/s)
-  if (!match) return inlineRuns(source)
+  if (!match) return mathRuns(source, inlineRuns)
   const color = MARKER_COLORS[match[1]] || '1F4E79'
-  return [{ text: '【' + match[1] + '】', bold: true, color }, ...inlineRuns(match[2] || '')]
+  return [{ text: '【' + match[1] + '】', bold: true, color }, ...mathRuns(match[2] || '', inlineRuns)]
 }
 
 function paragraph(runs, opts) {
@@ -135,7 +177,8 @@ function paragraph(runs, opts) {
   props.push('<w:spacing w:before="' + (o.before || 0) + '" w:after="' + (o.after == null ? 120 : o.after) + '"/>')
   if (o.indent) props.push('<w:ind w:left="' + o.indent + '" w:hanging="' + (o.hanging || 0) + '"/>')
   if (o.justify) props.push('<w:jc w:val="both"/>')
-  const body = (runs || []).map((run) => runXml(run, o)).join('')
+  if (o.center) props.push('<w:jc w:val="center"/>')
+  const body = (runs || []).map((run) => (run && run.mathXml ? run.mathXml : runXml(run, o))).join('')
   return '<w:p><w:pPr>' + props.join('') + '</w:pPr>' + body + '</w:p>'
 }
 
@@ -152,10 +195,14 @@ function renderBlock(block, images) {
     case 'heading': {
       const level = Math.min(4, Math.max(1, block.level || 1))
       const style = 'Heading' + level
-      return paragraph([{ text: block.text }], { style, before: level === 1 ? 260 : 180, after: 100 })
+      return paragraph(mathRuns(block.text, inlineRuns), { style, before: level === 1 ? 260 : 180, after: 100 })
     }
-    case 'paragraph':
+    case 'paragraph': {
+      const whole = String(block.text || '').trim()
+      const m = whole.match(/^\$\$([\s\S]+?)\$\$$/) || whole.match(/^\\\[([\s\S]+?)\\\]$/)
+      if (m) return paragraph([{ mathXml: latexToOmml(m[1], true) }], { center: true, after: 140 })
       return paragraph(coloredRuns(block.text), { justify: true })
+    }
     case 'callout': {
       const runs = coloredRuns(block.text)
       return paragraph(runs, { style: 'Callout' })
@@ -173,7 +220,7 @@ function renderBlock(block, images) {
         + '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + info.cx + '" cy="' + info.cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
         + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>'
       let xml = '<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="40"/></w:pPr>' + drawing + '</w:p>'
-      if (block.caption) xml += paragraph([{ text: block.caption }], { style: 'Caption' })
+      if (block.caption) xml += paragraph(mathRuns(block.caption, inlineRuns), { style: 'Caption' })
       return xml
     }
     case 'bullet':
@@ -181,7 +228,7 @@ function renderBlock(block, images) {
     case 'outline':
       return (block.items || []).map((item) => bulletBlock(item)).join('')
     case 'quote':
-      return paragraph([{ text: block.text }], { style: 'Quote', italic: true, color: '404040', before: 60, after: 140 })
+      return paragraph(mathRuns(block.text, inlineRuns), { style: 'Quote', italic: true, color: '404040', before: 60, after: 140 })
     case 'code':
       return (block.lines || []).map((line) => paragraph([{ text: line || ' ' }], { style: 'Code', after: 0 })).join('')
     case 'hr':
@@ -351,7 +398,7 @@ function documentXml(options, images) {
     + '<w:pgMar w:top="1440" w:right="1247" w:bottom="1440" w:left="1247" w:header="851" w:footer="992" w:gutter="0"/>'
     + '<w:cols w:space="425"/><w:docGrid w:linePitch="312"/></w:sectPr>'
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-    + '<w:document xmlns:w="' + W_NS + '" xmlns:r="' + R_NS + '" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'
+    + '<w:document xmlns:w="' + W_NS + '" xmlns:r="' + R_NS + '" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>'
     + body.join('')
     + sectPr
     + '</w:body></w:document>'
