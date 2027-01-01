@@ -185,21 +185,9 @@ class Parser {
         return delim ? { t: 'run', text: delim } : null
       }
       if (SPACE_CMDS.has(name)) return { t: 'run', text: ' ' }
-      if (NARY[name]) {
-        let sub = null
-        let sup = null
-        for (let k = 0; k < 2; k += 1) {
-          this.skipSpaces()
-          if (this.peek() === '_' || this.peek() === '^') {
-            const which = this.peek()
-            this.i += 1
-            const arg = this.parseScriptArg()
-            if (which === '_') sub = arg
-            else sup = arg
-          }
-        }
-        return { t: 'nary', chr: NARY[name], sub, sup }
-      }
+      // 大运算符（∫ ∑ ∏ …）不生成 m:nary：空的 m:nary 参数在 Word/WPS 里会显示成方框占位符。
+      // 这里直接当普通符号输出，后面的上下标会按 sSub/sSup/sSubSup 附加到它上面。
+      if (NARY[name]) return { t: 'run', text: NARY[name] }
       if (FUNCS.has(name)) return { t: 'run', text: name }
       if (SYMBOLS[name] !== undefined) return { t: 'run', text: SYMBOLS[name] }
       if (name === 'begin' || name === 'end') { this.skipSpaces(); if (this.peek() === '{') { this.readRawGroup() } ; return null }
