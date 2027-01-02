@@ -68,18 +68,31 @@ class Parser {
     }
     return out
   }
-  /** 读上下标的参数：{…} 或单个字符/命令（LaTeX 规则：x^2 只上标 2） */
+  /** 读上下标的参数：{…} 或单个 token（LaTeX 规则：x^2 只上标 2） */
   parseScriptArg() {
     this.skipSpaces()
     if (this.eof()) return { t: 'group', items: [] }
     if (this.peek() === '{') return this.parseArg()
-    if (this.peek() === '\\') { const a = this.parseAtom(); return { t: 'group', items: a ? [a] : [] } }
+    return this.parseToken()
+  }
+  /** 读单个 token（一个字符或一条命令）→ group 节点。 */
+  parseToken() {
+    this.skipSpaces()
+    if (this.eof()) return { t: 'group', items: [] }
     const ch = this.peek()
+    if (ch === '^' || ch === '_' || ch === '}' || ch === '&' || ch === '$') { this.i += 1; return { t: 'group', items: [] } }
+    if (ch === '\\') {
+      // 大括号尺寸命令（\bigl \bigr \Big 等）只是调整括号大小，直接忽略，后面的括号按普通字符保留
+      const name = this.readCommand()
+      if (name === 'big' || name === 'Big' || name === 'bigg' || name === 'Bigg' || name === 'bigl' || name === 'bigr' || name === 'Bigl' || name === 'Bigr' || name === 'biggl' || name === 'biggr' || name === 'Biggl' || name === 'Biggr' || name === 'bigm' || name === 'Bigm' || name === 'middle') return { t: 'group', items: [] }
+      const a = this.parseAtom()
+      return { t: 'group', items: a ? [a] : [] }
+    }
     this.i += 1
-    if (ch === '^' || ch === '_') return { t: 'group', items: [] }
+    if (ch === '~') return { t: 'group', items: [{ t: 'run', text: ' ' }] }
     return { t: 'group', items: [{ t: 'run', text: ch, plain: true }] }
   }
-  /** 读一个参数（{…} 或单个原子）→ 节点 */
+  /** 读一个参数：{…} 或单个 token（LaTeX 规则：\frac13 的分子=1、分母=3） */
   parseArg() {
     this.skipSpaces()
     if (this.peek() === '{') {
@@ -88,7 +101,7 @@ class Parser {
       if (this.peek() === '}') this.i += 1
       return inner
     }
-    return this.parseAtom() || { t: 'group', items: [] }
+    return this.parseToken()
   }
   parseSeq(endChar) {
     const items = []
@@ -184,6 +197,8 @@ class Parser {
         if (delim === '.') delim = ''
         return delim ? { t: 'run', text: delim } : null
       }
+      // 大括号尺寸命令（\big \bigl \bigr \Big …）：忽略，后面的括号当普通字符即可
+      if (name === 'big' || name === 'Big' || name === 'bigg' || name === 'Bigg' || name === 'bigl' || name === 'bigr' || name === 'Bigl' || name === 'Bigr' || name === 'biggl' || name === 'biggr' || name === 'Biggl' || name === 'Biggr' || name === 'bigm' || name === 'Bigm' || name === 'middle') return null
       if (SPACE_CMDS.has(name)) return { t: 'run', text: ' ' }
       // 大运算符（∫ ∑ ∏ …）不生成 m:nary：空的 m:nary 参数在 Word/WPS 里会显示成方框占位符。
       // 这里直接当普通符号输出，后面的上下标会按 sSub/sSup/sSubSup 附加到它上面。
@@ -209,19 +224,46 @@ class Parser {
   }
 }
 
+function isEmptyNode(node) {
+  if (!node) return true
+  if (node.t === 'run') return String(node.text == null ? '' : node.text).trim() === ''
+  if (node.t === 'group') return !(node.items || []).some((item) => !isEmptyNode(item))
+  return false
+}
+
 function nodeXml(node) {
   if (!node) return ''
   switch (node.t) {
     case 'run': return runXml(node.text)
     case 'group': return (node.items || []).map(nodeXml).join('')
-    case 'frac': return '<m:f><m:num>' + nodeXml(node.num) + '</m:num><m:den>' + nodeXml(node.den) + '</m:den></m:f>'
+    case 'frac':
+      // 空分子/空分母在 Word/WPS 里会显示成占位方框 —— 退化成一个普通分数/式，绝不输出空参数
+      if (isEmptyNode(node.num) && isEmptyNode(node.den)) return ''
+      if (isEmptyNode(node.den)) return nodeXml(node.num)
+      if (isEmptyNode(node.num)) return nodeXml(node.den)
+      return '<m:f><m:num>' + nodeXml(node.num) + '</m:num><m:den>' + nodeXml(node.den) + '</m:den></m:f>'
     case 'sqrt': {
+      if (isEmptyNode(node.e)) return runXml('√')
       const hasDeg = !!(node.deg && (node.deg.items || []).length)
       return '<m:rad>' + (hasDeg ? '<m:radPr/>' : '<m:radPr><m:degHide m:val="1"/></m:radPr>') + '<m:deg>' + (hasDeg ? nodeXml(node.deg) : '') + '</m:deg><m:e>' + nodeXml(node.e) + '</m:e></m:rad>'
     }
-    case 'sup': return '<m:sSup><m:e>' + nodeXml(node.base) + '</m:e><m:sup>' + nodeXml(node.sup) + '</m:sup></m:sSup>'
-    case 'sub': return '<m:sSub><m:e>' + nodeXml(node.base) + '</m:e><m:sub>' + nodeXml(node.sub) + '</m:sub></m:sSub>'
-    case 'subsup': return '<m:sSubSup><m:e>' + nodeXml(node.base) + '</m:e><m:sub>' + nodeXml(node.sub) + '</m:sub><m:sup>' + nodeXml(node.sup) + '</m:sup></m:sSubSup>'
+    case 'sup': {
+      if (isEmptyNode(node.sup)) return nodeXml(node.base)
+      if (isEmptyNode(node.base)) return nodeXml(node.sup)
+      return '<m:sSup><m:e>' + nodeXml(node.base) + '</m:e><m:sup>' + nodeXml(node.sup) + '</m:sup></m:sSup>'
+    }
+    case 'sub': {
+      if (isEmptyNode(node.sub)) return nodeXml(node.base)
+      if (isEmptyNode(node.base)) return nodeXml(node.sub)
+      return '<m:sSub><m:e>' + nodeXml(node.base) + '</m:e><m:sub>' + nodeXml(node.sub) + '</m:sub></m:sSub>'
+    }
+    case 'subsup': {
+      if (isEmptyNode(node.sub) && isEmptyNode(node.sup)) return nodeXml(node.base)
+      if (isEmptyNode(node.sup)) return nodeXml({ t: 'sub', base: node.base, sub: node.sub })
+      if (isEmptyNode(node.sub)) return nodeXml({ t: 'sup', base: node.base, sup: node.sup })
+      if (isEmptyNode(node.base)) return nodeXml(node.sub) + nodeXml(node.sup)
+      return '<m:sSubSup><m:e>' + nodeXml(node.base) + '</m:e><m:sub>' + nodeXml(node.sub) + '</m:sub><m:sup>' + nodeXml(node.sup) + '</m:sup></m:sSubSup>'
+    }
     case 'acc': return '<m:acc><m:accPr><m:chr m:val="' + escXml(node.chr) + '"/></m:accPr><m:e>' + nodeXml(node.e) + '</m:e></m:acc>'
     case 'nary': {
       const hasSub = !!(node.sub && (node.sub.items || []).length)
