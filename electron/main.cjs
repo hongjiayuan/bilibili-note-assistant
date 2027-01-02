@@ -6,8 +6,7 @@ const http = require('node:http')
 const fs = require('node:fs')
 
 const APP_DIR = path.join(__dirname, '..')
-const PORT = (() => { try { return Number(JSON.parse(fs.readFileSync(path.join(APP_DIR, 'data', 'settings.json'), 'utf8')).port) || 3099 } catch { return 3099 } })()
-const BASE = 'http://127.0.0.1:' + PORT
+const BASE = 'http://127.0.0.1:3099'
 const ICON = path.join(APP_DIR, 'app.ico')
 const LOG_FILE = path.join(APP_DIR, 'data', 'electron.log')
 
@@ -69,8 +68,8 @@ function createWindow() {
     height: 860,
     minWidth: 920,
     minHeight: 620,
-    backgroundColor: '#f6f7f9',
-    title: '课程助手',
+    backgroundColor: '#fff3f9',
+    title: '🌸 课程助手 · 甜心版',
     icon: ICON,
     autoHideMenuBar: true,
     webPreferences: { nodeIntegration: false, contextIsolation: true, spellcheck: false },
@@ -114,7 +113,7 @@ function createTray() {
   try {
     const image = nativeImage.createFromPath(ICON)
     tray = new Tray(image.isEmpty() ? nativeImage.createEmpty() : image)
-    tray.setToolTip('课程助手 · 输入标题生成图文笔记')
+    tray.setToolTip('🌸 课程助手 · 甜心版 · 输入链接生成图文笔记')
     tray.setContextMenu(buildTrayMenu())
     tray.on('click', showWindow)
     tray.on('double-click', showWindow)

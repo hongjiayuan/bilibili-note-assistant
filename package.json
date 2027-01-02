@@ -15,7 +15,7 @@
     "app": "electron .",
     "fetch-models": "node scripts/fetch-models.mjs",
     "build": "node scripts/build.mjs",
-    "icon": "node scripts/make-icon.mjs"
+    "icon": "electron scripts/make-icon.cjs"
   },
   "dependencies": {
     "sherpa-onnx-node": "2.0.4",

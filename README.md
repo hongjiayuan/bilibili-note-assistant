@@ -155,6 +155,13 @@ data/                    运行数据（配置 / 状态 / 日志 / 缓存），�
 
 费用（不缓存）：语音转写本地免费；识图约 ¥0.12；写笔记约 ¥0.08；**合计约 ¥0.2～0.35/次**（按 DeepSeek 官方价估算，以实际账单为准）。
 
+## 🎀 少女心皮肤与图标
+
+- 界面是粉嫩嫩的甜心版：粉紫渐变背景、圆角卡片、飘浮爱心/樱花/蝴蝶结，按钮、标签、步骤条、滚动条都换成了马卡龙配色；
+- 图标 `app.ico` 是学士帽 + 播放键 + 课程卡片 + 爱心星芒的粉色渐变设计（源文件 `scripts/icon.svg`）；
+- 重新生成图标：`scripts/make-icon.cjs` 用 Electron 把 SVG 渲染成 16/32/48/64/128/256 的 ico（`npm run icon`，需要把 Electron 放在纯英文路径下运行，因为 Electron 不支持中文路径）；
+- `scripts/icon-preview.png` 是 512 窗口截图预览。
+
 ## 许可
 
 MIT。部分核心代码来自 **dsh-video-coursemap**（MIT，© 2026 dsh-video-coursemap contributors）与作者的 **dsh-course-notes**，

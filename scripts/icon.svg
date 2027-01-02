@@ -1,0 +1,80 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'>
+  <defs>
+    <linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0' stop-color='#FF7FB6'/>
+      <stop offset='0.45' stop-color='#FFA8D2'/>
+      <stop offset='0.78' stop-color='#D59BFF'/>
+      <stop offset='1' stop-color='#9C7BFF'/>
+    </linearGradient>
+    <radialGradient id='glow' cx='0.3' cy='0.2' r='0.9'>
+      <stop offset='0' stop-color='#FFFFFF' stop-opacity='0.45'/>
+      <stop offset='0.6' stop-color='#FFFFFF' stop-opacity='0'/>
+    </radialGradient>
+    <linearGradient id='play' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0' stop-color='#FF5FA2'/>
+      <stop offset='1' stop-color='#FF2E7E'/>
+    </linearGradient>
+    <linearGradient id='cap' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0' stop-color='#8A5CF0'/>
+      <stop offset='1' stop-color='#5B33B8'/>
+    </linearGradient>
+    <linearGradient id='capbase' x1='0' y1='0' x2='1' y2='1'>
+      <stop offset='0' stop-color='#6E45CC'/>
+      <stop offset='1' stop-color='#4A2A9E'/>
+    </linearGradient>
+    <filter id='shadow' x='-30%' y='-30%' width='160%' height='170%'>
+      <feDropShadow dx='0' dy='14' stdDeviation='16' flood-color='#6B2B6E' flood-opacity='0.35'/>
+    </filter>
+    <filter id='soft' x='-30%' y='-30%' width='160%' height='170%'>
+      <feDropShadow dx='0' dy='6' stdDeviation='6' flood-color='#7A2E86' flood-opacity='0.3'/>
+    </filter>
+    <clipPath id='cardClip'><rect x='112' y='176' width='288' height='232' rx='34'/></clipPath>
+  </defs>
+
+  <!-- 圆角渐变背景 -->
+  <rect x='16' y='16' width='480' height='480' rx='116' fill='url(#bg)'/>
+  <rect x='16' y='16' width='480' height='480' rx='116' fill='url(#glow)'/>
+  <circle cx='392' cy='398' r='120' fill='#FFFFFF' opacity='0.10'/>
+  <circle cx='96' cy='116' r='80' fill='#FFFFFF' opacity='0.12'/>
+
+  <!-- 星芒 -->
+  <path d='M 92 84 Q 92 110 118 110 Q 92 110 92 136 Q 92 110 66 110 Q 92 110 92 84 Z' fill='#FFF6B8' opacity='0.95'/>
+  <path d='M 426 104 Q 426 122 444 122 Q 426 122 426 140 Q 426 122 408 122 Q 426 122 426 104 Z' fill='#FFFFFF' opacity='0.9'/>
+  <path d='M 428 372 Q 428 390 446 390 Q 428 390 428 408 Q 428 390 410 390 Q 428 390 428 372 Z' fill='#FFF6B8' opacity='0.95'/>
+  <path d='M 86 372 Q 86 384 98 384 Q 86 384 86 396 Q 86 384 74 384 Q 86 384 86 372 Z' fill='#FFFFFF' opacity='0.85'/>
+  <circle cx='150' cy='70' r='7' fill='#FFFFFF' opacity='0.8'/>
+  <circle cx='456' cy='214' r='6' fill='#FFF6B8' opacity='0.9'/>
+  <circle cx='62' cy='268' r='5' fill='#FFFFFF' opacity='0.8'/>
+
+  <!-- 课程卡片（白色笔记） -->
+  <g filter='url(#shadow)'>
+    <rect x='112' y='176' width='288' height='232' rx='34' fill='#FFFFFF'/>
+  </g>
+  <rect x='112' y='176' width='288' height='232' rx='34' fill='none' stroke='#FFD3E7' stroke-width='5'/>
+  <!-- 卡片顶部粉色装饰条 + 书签 -->
+  <rect x='112' y='176' width='288' height='40' rx='20' fill='#FFE3F1' clip-path='url(#cardClip)'/>
+  <rect x='330' y='150' width='28' height='86' rx='10' fill='#FF4E96'/>
+  <path d='M 330 236 L 344 222 L 358 236 L 358 252 L 344 240 L 330 252 Z' fill='#FF4E96'/>
+  <path d='M 344 170 C 340 162 326 162 326 174 C 326 184 344 194 344 194 C 344 194 362 184 362 174 C 362 162 348 162 344 170 Z' fill='#FFFFFF'/>
+  <!-- 播放按钮 -->
+  <circle cx='256' cy='276' r='58' fill='url(#play)' filter='url(#soft)'/>
+  <circle cx='256' cy='276' r='58' fill='none' stroke='#FFFFFF' stroke-opacity='0.55' stroke-width='5'/>
+  <path d='M 238 248 L 238 304 L 288 276 Z' fill='#FFFFFF' stroke='#FFFFFF' stroke-width='10' stroke-linejoin='round'/>
+  <!-- 笔记文字线 -->
+  <rect x='178' y='350' width='156' height='15' rx='7.5' fill='#FFC2DE'/>
+  <rect x='178' y='374' width='104' height='12' rx='6' fill='#FFDDEB'/>
+  <rect x='300' y='374' width='34' height='12' rx='6' fill='#FFE9F3'/>
+
+  <!-- 学士帽 -->
+  <g filter='url(#soft)'>
+    <path d='M 190 176 C 200 150 312 150 322 176 L 322 196 C 300 212 212 212 190 196 Z' fill='url(#capbase)'/>
+    <path d='M 256 100 L 404 152 L 256 204 L 108 152 Z' fill='url(#cap)' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='5' stroke-linejoin='round'/>
+    <circle cx='256' cy='152' r='9' fill='#FFE08A'/>
+  </g>
+  <path d='M 372 158 Q 388 190 386 216' fill='none' stroke='#FFD36E' stroke-width='9' stroke-linecap='round'/>
+  <circle cx='386' cy='226' r='11' fill='#FFD36E'/>
+
+  <!-- 小爱心 -->
+  <path d='M 152 420 C 146 408 124 408 124 424 C 124 438 152 452 152 452 C 152 452 180 438 180 424 C 180 408 158 408 152 420 Z' fill='#FFFFFF' opacity='0.95'/>
+  <path d='M 370 426 C 366 418 352 418 352 430 C 352 440 370 450 370 450 C 370 450 388 440 388 430 C 388 418 374 418 370 426 Z' fill='#FF4E96' opacity='0.9'/>
+</svg>
